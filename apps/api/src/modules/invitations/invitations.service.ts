@@ -1,7 +1,6 @@
 import argon2 from "argon2";
 import { and, eq, isNull } from "drizzle-orm";
 import type { AcceptInvitationInput, AuthUser } from "@nutriapp/shared";
-import { env } from "../../config/env.js";
 import { db } from "../../db/client.js";
 import { isUniqueViolation } from "../../db/errors.js";
 import { invitations, patients, users } from "../../db/schema.js";
@@ -11,6 +10,7 @@ import { generateSecureToken, hashSecureToken } from "../../lib/secure-token.js"
 import { invitationEmail } from "../../mail/templates.js";
 import type { Actor } from "../../policies/types.js";
 import { getPatientForManagement } from "../patients/patients.service.js";
+import { frontendLink } from "../../lib/links.js";
 
 const INVITATION_TTL_HOURS = 72;
 
@@ -48,12 +48,19 @@ function invalidReason(invitation: InvitationRow): InvalidReason | null {
 }
 
 function invitationLink(token: string): string {
-  const url = new URL("/invitations/accept", env.APP_URL);
-  url.hash = `token=${token}`; // the fragment never reaches any server
-  return url.toString();
+  return frontendLink("/invitations/accept", token);
 }
 
 export async function createInvitation(actor: Actor, patientId: string, mailer: Mailer) {
+  const [inviter] = await db
+    .select({ emailVerifiedAt: users.emailVerifiedAt })
+    .from(users)
+    .where(eq(users.id, actor.userId))
+    .limit(1);
+  if (!inviter?.emailVerifiedAt) {
+    throw new AppError(403, "email_not_verified", "Verify your email before inviting patients");
+  }
+
   const patient = await getPatientForManagement(actor, patientId);
 
   if (patient.userId !== null) {
@@ -151,7 +158,12 @@ export async function acceptInvitation(input: AcceptInvitationInput): Promise<Au
 
       const [user] = await tx
         .insert(users)
-        .values({ email: patient.email, passwordHash, role: "patient" })
+        .values({
+          email: patient.email,
+          passwordHash,
+          role: "patient",
+          emailVerifiedAt: new Date(),
+        })
         .returning({ id: users.id, email: users.email, role: users.role });
       if (!user) throw new Error("Insert did not return anything");
 

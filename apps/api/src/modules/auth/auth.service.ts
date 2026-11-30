@@ -5,6 +5,7 @@ import { db } from "../../db/client.js";
 import { users } from "../../db/schema.js";
 import { AppError } from "../../errors.js";
 import { isUniqueViolation } from "../../db/errors.js";
+import { MeUser } from "@nutriapp/shared";
 
 const DUMMY_HASH = await argon2.hash("not-a-real-password");
 
@@ -38,11 +39,22 @@ export async function authenticate(input: LoginInput): Promise<AuthUser> {
   return { id: row?.id, email: row?.email, role: row.role };
 }
 
-export async function getAuthUserById(id: string): Promise<AuthUser | null> {
+export async function getAuthUserById(id: string): Promise<MeUser | null> {
   const [row] = await db
-    .select({ id: users.id, email: users.email, role: users.role })
+    .select({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      emailVerifiedAt: users.emailVerifiedAt,
+    })
     .from(users)
     .where(eq(users.id, id))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role,
+    emailVerified: row.emailVerifiedAt !== null,
+  };
 }

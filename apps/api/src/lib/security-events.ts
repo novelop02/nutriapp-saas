@@ -7,6 +7,8 @@ export const SecurityEvent = {
   RateLimitStoreError: "rate_limit_store_error",
   RefreshTokenReuse: "refresh_token_reuse",
   InvitationInvalid: "invitation_invalid",
+  AccountTokenInvalid: "account_token_invalid",
+  PasswordReset: "password_reset",
 } as const;
 
 export type SecurityEventName = (typeof SecurityEvent)[keyof typeof SecurityEvent];

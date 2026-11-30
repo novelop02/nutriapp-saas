@@ -23,6 +23,10 @@ async function nutritionist(email = "nutri@example.com", target = app): Promise<
   const agent = request.agent(target);
   const res = await agent.post("/auth/register").send({ email, password });
   if (res.status !== 201) throw new Error(`register failed with ${res.status}`);
+  // Inviting requires a verified email
+  await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.email, email));
+  // Start each test with only invitation emails in the fake inbox
+  sent.length = 0;
   return agent;
 }
 
@@ -154,6 +158,7 @@ describe("POST /invitations/accept", () => {
     const own = await patient.get(`/patients/${id}`);
     expect(own.status).toBe(200);
     expect(own.body.patient.linked).toBe(true);
+    expect((await patient.get("/me")).body.user.emailVerified).toBe(true);
 
     const login = await request(app)
       .post("/auth/login")

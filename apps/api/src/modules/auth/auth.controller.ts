@@ -1,14 +1,9 @@
 import type { Request, Response } from "express";
-import {
-  authUserSchema,
-  type AuthUser,
-  type LoginInput,
-  type RegisterInput,
-} from "@nutriapp/shared";
+import { meUserSchema, authUserSchema, type AuthUser, type LoginInput } from "@nutriapp/shared";
 import { AppError } from "../../errors.js";
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "../../lib/cookies.js";
 import { signAccessToken } from "../../lib/tokens.js";
-import { authenticate, getAuthUserById, registerNutritionist } from "./auth.service.js";
+import { authenticate, getAuthUserById } from "./auth.service.js";
 import { actorFrom } from "../../policies/actor.js";
 import {
   createSession,
@@ -31,15 +26,6 @@ function sessionMeta(req: Request): SessionMeta {
 export async function startSession(req: Request, res: Response, user: AuthUser) {
   const refreshToken = await createSession(user, sessionMeta(req));
   setAuthCookies(res, await signAccessToken(user), refreshToken);
-}
-
-export async function register(req: Request, res: Response) {
-  const input: RegisterInput = req.body;
-  const user = await registerNutritionist(input);
-  await startSession(req, res, user);
-
-  res.set("Cache-Control", "no-store");
-  res.status(201).json({ user: authUserSchema.parse(user) });
 }
 
 export async function login(req: Request, res: Response) {
@@ -99,5 +85,5 @@ export async function me(req: Request, res: Response) {
   if (!user) throw new AppError(401, "unauthenticated", "Authentication required");
 
   res.set("Cache-Control", "no-store");
-  res.json({ user: authUserSchema.parse(user) });
+  res.json({ user: meUserSchema.parse(user) });
 }
