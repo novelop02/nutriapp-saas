@@ -45,3 +45,55 @@ export function invitationEmail(input: {
     ].join("\n"),
   };
 }
+
+export function verifyEmailEmail(input: {
+  to: string;
+  link: string;
+  expiresInHours: number;
+}): MailMessage {
+  assertWebLink(input.link);
+  const link = escapeHtml(input.link);
+  return {
+    to: input.to,
+    subject: "Confirma tu email en NutriApp",
+    text: [
+      "Confirma tu email con este enlace (vale " + input.expiresInHours + " horas):",
+      "",
+      input.link,
+      "",
+      "Si no creaste una cuenta en NutriApp, ignora este correo.",
+    ].join("\n"),
+    html: [
+      `<p>Confirma tu email con este enlace (vale ${input.expiresInHours} horas):</p>`,
+      `<p><a href="${link}">Confirmar email</a></p>`,
+      "<p>Si no creaste una cuenta en NutriApp, ignora este correo.</p>",
+    ].join("\n"),
+  };
+}
+
+export function resetPasswordEmail(input: {
+  to: string;
+  link: string;
+  expiresInMinutes: number;
+}): MailMessage {
+  assertWebLink(input.link);
+  const link = escapeHtml(input.link);
+  return {
+    to: input.to,
+    subject: "Restablece tu contraseña de NutriApp",
+    text: [
+      "Recibimos una solicitud para restablecer tu contraseña.",
+      "Crea una nueva con este enlace (vale " + input.expiresInMinutes + " minutos):",
+      "",
+      input.link,
+      "",
+      "Si no lo pediste, ignora este correo: tu contraseña no ha cambiado.",
+    ].join("\n"),
+    html: [
+      "<p>Recibimos una solicitud para restablecer tu contraseña.</p>",
+      `<p>Crea una nueva con este enlace (vale ${input.expiresInMinutes} minutos):</p>`,
+      `<p><a href="${link}">Restablecer contraseña</a></p>`,
+      "<p>Si no lo pediste, ignora este correo: tu contraseña no ha cambiado.</p>",
+    ].join("\n"),
+  };
+}

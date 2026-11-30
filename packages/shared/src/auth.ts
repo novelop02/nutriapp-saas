@@ -27,6 +27,22 @@ export const registerSchema = z.strictObject({
   password: passwordSchema,
 });
 
+const linkTokenSchema = z.string().min(20).max(200);
+
+export const confirmEmailSchema = z.strictObject({ token: linkTokenSchema });
+export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
+export const resetPasswordSchema = z.strictObject({
+  token: linkTokenSchema,
+  password: passwordSchema,
+});
+
+// /me also tells the frontend whether to show a "verify your email" banner
+export const meUserSchema = authUserSchema.extend({ emailVerified: z.boolean() });
+
+export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type MeUser = z.infer<typeof meUserSchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

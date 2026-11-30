@@ -17,6 +17,7 @@ import { createPatientsRouter } from "./modules/patients/patients.routes.js";
 import { smtpMailer, type Mailer } from "./lib/mailer.js";
 import { createInvitationHandlers } from "./modules/invitations/invitations.controller.js";
 import { createInvitationsRouter } from "./modules/invitations/invitations.routes.js";
+import { createAccountHandlers } from "./modules/auth/account.controller.js";
 
 export type AppOptions = {
   rateLimit?: boolean; // defaults to env.RATE_LIMIT_ENABLED
@@ -26,6 +27,8 @@ export type AppOptions = {
 
 // The logger is injectable so tests can capture what gets written
 export function createApp(log: Logger = logger, opts: AppOptions = {}) {
+  const mailer = opts.mailer ?? smtpMailer;
+  const account = createAccountHandlers({ mailer });
   const invitations = createInvitationHandlers({ mailer: opts.mailer ?? smtpMailer });
   const limiters =
     (opts.rateLimit ?? env.RATE_LIMIT_ENABLED)
@@ -64,7 +67,7 @@ export function createApp(log: Logger = logger, opts: AppOptions = {}) {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
-  app.use("/auth", createAuthRouter(limiters));
+  app.use("/auth", createAuthRouter(limiters, account));
   app.get("/me", requireAuth, me);
 
   app.use("/patients", createPatientsRouter(invitations));
